@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Create Campaign - AI Email Outreach{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-plus me-2"></i>Create New Campaign</h1>
+            <a href="{{ url_for('campaigns') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Back to Campaigns
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Campaign Creation Form -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Campaign Details</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('create_campaign') }}">
+                    <div class="mb-3">
+                        <label for="campaign_name" class="form-label">Campaign Name *</label>
+                        <input type="text" class="form-control" id="campaign_name" name="campaign_name" 
+                               placeholder="Enter campaign name" required>
+                        <div class="form-text">Choose a descriptive name for your campaign</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="campaign_description" class="form-label">Description</label>
+                        <textarea class="form-control" id="campaign_description" name="campaign_description" 
+                                  rows="3" placeholder="Describe the purpose of this campaign"></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="email_template" class="form-label">Email Template</label>
+                                <select class="form-select" id="email_template" name="email_template">
+                                    <option value="initial_outreach">Initial Outreach</option>
+                                    <option value="follow_up_1">Follow-up 1</option>
+                                    <option value="follow_up_2">Follow-up 2</option>
+                                    <option value="custom">Custom Template</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="target_industry" class="form-label">Target Industry</label>
+                                <select class="form-select" id="target_industry" name="target_industry">
+                                    <option value="all">All Industries</option>
+                                    <option value="technology">Technology</option>
+                                    <option value="healthcare">Healthcare</option>
+                                    <option value="finance">Finance</option>
+                                    <option value="retail">Retail</option>
+                                    <option value="manufacturing">Manufacturing</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="max_emails_per_day" class="form-label">Max Emails Per Day</label>
+                                <input type="number" class="form-control" id="max_emails_per_day" 
+                                       name="max_emails_per_day" value="50" min="1" max="100">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="follow_up_delay" class="form-label">Follow-up Delay (Days)</label>
+                                <input type="number" class="form-control" id="follow_up_delay" 
+                                       name="follow_up_delay" value="3" min="1" max="14">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="auto_follow_up" 
+                                   name="auto_follow_up" checked>
+                            <label class="form-check-label" for="auto_follow_up">
+                                Enable automatic follow-ups
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>Create Campaign
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Campaign Tips -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Campaign Tips</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-primary">Best Practices</h6>
+                    <ul class="small text-muted">
+                        <li>Use descriptive campaign names</li>
+                        <li>Start with smaller email volumes</li>
+                        <li>Test different subject lines</li>
+                        <li>Monitor engagement rates closely</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-success">AI Features</h6>
+                    <ul class="small text-muted">
+                        <li>Automatic personalization</li>
+                        <li>Industry-specific messaging</li>
+                        <li>Smart follow-up timing</li>
+                        <li>Lead scoring integration</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-0">
+                    <h6 class="text-warning">Compliance</h6>
+                    <ul class="small text-muted">
+                        <li>Include unsubscribe links</li>
+                        <li>Respect email limits</li>
+                        <li>Follow CAN-SPAM guidelines</li>
+                        <li>Monitor bounce rates</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Stats -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Stats</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-primary">0</h4>
+                        <small class="text-muted">Active Campaigns</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-success">0</h4>
+                        <small class="text-muted">Total Leads</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Form validation and enhancement
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const campaignNameInput = document.getElementById('campaign_name');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    
+    // Auto-generate campaign name suggestions
+    campaignNameInput.addEventListener('input', function() {
+        const value = this.value.toLowerCase();
+        if (value.includes('q4') || value.includes('2024')) {
+            // Could add suggestions here
+        }
+    });
+    
+    // Form submission handling
+    form.addEventListener('submit', function(e) {
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Creating...';
+        
+        // Re-enable after 5 seconds in case of error
+        setTimeout(() => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }, 5000);
+    });
+    
+    // Template selection handler
+    const templateSelect = document.getElementById('email_template');
+    templateSelect.addEventListener('change', function() {
+        if (this.value === 'custom') {
+            // Could show custom template editor
+            console.log('Custom template selected');
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Campaigns - AI Email Outreach{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-bullhorn me-2"></i>Email Campaigns</h1>
+            <a href="http://localhost:5000/campaigns/create" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>Create Campaign
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Campaigns Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">All Campaigns</h6>
+            </div>
+            <div class="card-body">
+                {% if campaigns %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Campaign Name</th>
+                                    <th>Status</th>
+                                    <th>Total Emails</th>
+                                    <th>Sent</th>
+                                    <th>Opened</th>
+                                    <th>Replied</th>
+                                    <th>Open Rate</th>
+                                    <th>Reply Rate</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for campaign in campaigns %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ campaign.name }}</strong>
+                                        <br><small class="text-muted">ID: {{ campaign.id }}</small>
+                                    </td>
+                                    <td>
+                                        {% if campaign.status == 'active' %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% elif campaign.status == 'paused' %}
+                                            <span class="badge bg-warning">Paused</span>
+                                        {% elif campaign.status == 'completed' %}
+                                            <span class="badge bg-info">Completed</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ campaign.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ campaign.total_emails_sent or 0 }}</td>
+                                    <td>{{ campaign.total_emails_sent or 0 }}</td>
+                                    <td>{{ (campaign.total_emails_sent or 0) * (campaign.open_rate or 0) / 100 }}</td>
+                                    <td>{{ (campaign.total_emails_sent or 0) * (campaign.reply_rate or 0) / 100 }}</td>
+                                    <td>
+                                        {{ "%.1f"|format(campaign.open_rate or 0) }}%
+                                    </td>
+                                    <td>
+                                        {{ "%.1f"|format(campaign.reply_rate or 0) }}%
+                                    </td>
+                                    <td>{{ campaign.created_at or 'N/A' }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                    data-campaign-id="{{ campaign.id }}" onclick="viewCampaign(this.dataset.campaignId)">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-success" 
+                                                    data-campaign-id="{{ campaign.id }}" onclick="editCampaign(this.dataset.campaignId)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                    data-campaign-id="{{ campaign.id }}" onclick="deleteCampaign(this.dataset.campaignId)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-bullhorn fa-4x text-gray-300 mb-3"></i>
+                        <h4 class="text-gray-600">No Campaigns Found</h4>
+                        <p class="text-muted">Create your first email campaign to get started.</p>
+                        <a href="http://localhost:5000/campaigns/create" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>Create Campaign
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Campaign Performance Summary -->
+{% if campaigns %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Campaign Performance Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            <h4 class="text-primary">{{ campaigns|sum(attribute='total_emails_sent') or 0 }}</h4>
+                            <p class="text-muted mb-0">Total Emails Sent</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            {% set total_sent = campaigns|sum(attribute='total_emails_sent') or 0 %}
+                            {% set total_opened = 0 %}
+                            {% for campaign in campaigns %}
+                                {% set total_opened = total_opened + (campaign.total_emails_sent or 0) * (campaign.open_rate or 0) / 100 %}
+                            {% endfor %}
+                            <h4 class="text-success">{{ "%.0f"|format(total_opened) }}</h4>
+                            <p class="text-muted mb-0">Total Opens</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            {% set total_replied = 0 %}
+                            {% for campaign in campaigns %}
+                                {% set total_replied = total_replied + (campaign.total_emails_sent or 0) * (campaign.reply_rate or 0) / 100 %}
+                            {% endfor %}
+                            <h4 class="text-warning">{{ "%.0f"|format(total_replied) }}</h4>
+                            <p class="text-muted mb-0">Total Replies</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        {% set total_sent = campaigns|sum(attribute='total_emails_sent') or 0 %}
+                        {% set total_opened = 0 %}
+                        {% for campaign in campaigns %}
+                            {% set total_opened = total_opened + (campaign.total_emails_sent or 0) * (campaign.open_rate or 0) / 100 %}
+                        {% endfor %}
+                        {% set avg_open_rate = (total_opened / total_sent * 100) if total_sent > 0 else 0 %}
+                        <h4 class="text-info">{{ "%.1f"|format(avg_open_rate) }}%</h4>
+                        <p class="text-muted mb-0">Average Open Rate</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function viewCampaign(campaignId) {
+    // Implement campaign view functionality
+    console.log('Viewing campaign:', campaignId);
+    // You can redirect to a campaign detail page or show a modal
+    window.location.href = `/campaigns/${campaignId}`;
+}
+
+function editCampaign(campaignId) {
+    // Implement campaign edit functionality
+    console.log('Editing campaign:', campaignId);
+    // You can redirect to an edit page or show an edit modal
+    window.location.href = `/campaigns/${campaignId}/edit`;
+}
+
+function deleteCampaign(campaignId) {
+    if (confirm('Are you sure you want to delete this campaign? This action cannot be undone.')) {
+        // Implement campaign deletion
+        fetch(`/api/campaigns/${campaignId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error deleting campaign: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error deleting campaign');
+        });
+    }
+}
+
+// Auto-refresh campaigns data every 30 seconds
+setInterval(function() {
+    // You can implement auto-refresh functionality here
+    console.log('Auto-refreshing campaigns data...');
+}, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Email Outreach{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h1>
+            <div>
+                <button class="btn btn-primary me-2" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt me-1"></i>Refresh
+                </button>
+                <a href="{{ url_for('create_campaign') }}" class="btn btn-success">
+                    <i class="fas fa-plus me-1"></i>New Campaign
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Campaigns
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            {{ total_campaigns or 0 }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-bullhorn fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Total Leads
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            {{ lead_stats.total_leads or 0 }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Hot Leads
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            {{ lead_stats.status_counts.get('hot', 0) }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-fire fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Avg Lead Score
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            {{ lead_stats.average_score or 0 }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-star fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <!-- Campaign Performance Chart -->
+    <div class="col-xl-8 col-lg-7">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">Campaign Performance</h6>
+                <div class="dropdown no-arrow">
+                    <a class="dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right shadow">
+                        <a class="dropdown-item" href="#" onclick="exportChart('campaignChart')">Export Chart</a>
+                        <a class="dropdown-item" href="#" onclick="refreshChart('campaignChart')">Refresh Data</a>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-area">
+                    <canvas id="campaignChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lead Status Distribution -->
+    <div class="col-xl-4 col-lg-5">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">Lead Status Distribution</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-pie pt-4 pb-2">
+                    <canvas id="leadStatusChart"></canvas>
+                </div>
+                <div class="mt-4 text-center small">
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-danger"></i> Hot
+                    </span>
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-warning"></i> Warm
+                    </span>
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-info"></i> Cold
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity and Quick Actions -->
+<div class="row">
+    <!-- Recent Activity -->
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Recent Email Activity</h6>
+            </div>
+            <div class="card-body">
+                {% if recent_emails %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Lead</th>
+                                    <th>Company</th>
+                                    <th>Subject</th>
+                                    <th>Status</th>
+                                    <th>Sent</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for email in recent_emails %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ email.first_name or '' }} {{ email.last_name or '' }}</strong>
+                                        <br><small class="text-muted">{{ email.email }}</small>
+                                    </td>
+                                    <td>{{ email.company or 'N/A' }}</td>
+                                    <td>{{ email.subject or 'N/A' }}</td>
+                                    <td>
+                                        {% if email.status == 'sent' %}
+                                            <span class="badge bg-primary">Sent</span>
+                                        {% elif email.status == 'opened' %}
+                                            <span class="badge bg-success">Opened</span>
+                                        {% elif email.status == 'replied' %}
+                                            <span class="badge bg-warning">Replied</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ email.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ email.sent_at or 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-3x text-gray-300 mb-3"></i>
+                        <p class="text-muted">No recent email activity</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('add_lead') }}" class="btn btn-primary">
+                        <i class="fas fa-user-plus me-2"></i>Add New Lead
+                    </a>
+                    <a href="{{ url_for('create_campaign') }}" class="btn btn-success">
+                        <i class="fas fa-bullhorn me-2"></i>Create Campaign
+                    </a>
+                    <a href="{{ url_for('leads') }}" class="btn btn-info">
+                        <i class="fas fa-search me-2"></i>Search Leads
+                    </a>
+                    <a href="{{ url_for('analytics') }}" class="btn btn-warning">
+                        <i class="fas fa-chart-line me-2"></i>View Analytics
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Status -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">System Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Outlook API</span>
+                        <span class="badge bg-success">Connected</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Google Sheets</span>
+                        <span class="badge bg-success">Connected</span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>OpenAI API</span>
+                        <span class="badge bg-success">Connected</span>
+                    </div>
+                </div>
+                <div class="mb-0">
+                    <div class="d-flex justify-content-between">
+                        <span>Database</span>
+                        <span class="badge bg-success">Online</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Dashboard data is passed via data attributes on the body element -->
+<script type="text/template" id="dashboard-data">
+{
+    "leadStats": {
+        "hot": {{ lead_stats.status_counts.get('hot', 0) or 0 }},
+        "warm": {{ lead_stats.status_counts.get('warm', 0) or 0 }},
+        "cold": {{ lead_stats.status_counts.get('cold', 0) or 0 }}
+    }
+}
+</script>
+
+<script>
+// Campaign Performance Chart
+const campaignCtx = document.getElementById('campaignChart').getContext('2d');
+const campaignChart = new Chart(campaignCtx, {
+    type: 'line',
+    data: {
+        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+        datasets: [{
+            label: 'Emails Sent',
+            data: [12, 19, 3, 5],
+            borderColor: 'rgb(75, 192, 192)',
+            tension: 0.1
+        }, {
+            label: 'Emails Opened',
+            data: [8, 12, 2, 4],
+            borderColor: 'rgb(255, 99, 132)',
+            tension: 0.1
+        }, {
+            label: 'Replies',
+            data: [2, 3, 1, 2],
+            borderColor: 'rgb(54, 162, 235)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Lead Status Distribution Chart
+const leadStatusCtx = document.getElementById('leadStatusChart').getContext('2d');
+const dashboardData = JSON.parse(document.getElementById('dashboard-data').textContent);
+const leadStatusChart = new Chart(leadStatusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Hot', 'Warm', 'Cold'],
+        datasets: [{
+            data: [
+                dashboardData.leadStats.hot,
+                dashboardData.leadStats.warm,
+                dashboardData.leadStats.cold
+            ],
+            backgroundColor: ['#e74a3b', '#f6c23e', '#36b9cc']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+
+function refreshDashboard() {
+    location.reload();
+}
+
+function exportChart(chartId) {
+    const chart = window[chartId];
+    const url = chart.toBase64Image();
+    const link = document.createElement('a');
+    link.download = chartId + '.png';
+    link.href = url;
+    link.click();
+}
+
+function refreshChart(chartId) {
+    // Implement chart data refresh
+    console.log('Refreshing chart:', chartId);
+}
+</script>
+{% endblock %}

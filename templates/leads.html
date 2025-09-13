@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+
+{% block title %}Leads - AI Email Outreach{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-users me-2"></i>Lead Management</h1>
+            <a href="http://localhost:5000/leads/add" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>Add Lead
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="all" {% if current_filters.status == 'all' %}selected{% endif %}>All Statuses</option>
+                            <option value="hot" {% if current_filters.status == 'hot' %}selected{% endif %}>Hot</option>
+                            <option value="warm" {% if current_filters.status == 'warm' %}selected{% endif %}>Warm</option>
+                            <option value="cold" {% if current_filters.status == 'cold' %}selected{% endif %}>Cold</option>
+                            <option value="new" {% if current_filters.status == 'new' %}selected{% endif %}>New</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="industry" class="form-label">Industry</label>
+                        <select class="form-select" id="industry" name="industry">
+                            <option value="all" {% if current_filters.industry == 'all' %}selected{% endif %}>All Industries</option>
+                            {% for industry in industries %}
+                            <option value="{{ industry }}" {% if current_filters.industry == industry %}selected{% endif %}>{{ industry }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="min_score" class="form-label">Minimum Score</label>
+                        <input type="number" class="form-control" id="min_score" name="min_score" 
+                               value="{{ current_filters.min_score }}" min="0" max="10" step="0.1">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-filter me-1"></i>Apply Filters
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leads Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Leads</h6>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="exportLeads()">
+                        <i class="fas fa-download me-1"></i>Export
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="bulkScoreLeads()">
+                        <i class="fas fa-star me-1"></i>Score All
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if leads %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                                    </th>
+                                    <th>Lead</th>
+                                    <th>Company</th>
+                                    <th>Title</th>
+                                    <th>Industry</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                    <th>Engagement</th>
+                                    <th>Last Contacted</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for lead in leads %}
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" class="lead-checkbox" value="{{ lead.id }}">
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2">
+                                                {{ (lead.first_name or 'U')[0].upper() }}{{ (lead.last_name or '')[0].upper() }}
+                                            </div>
+                                            <div>
+                                                <strong>{{ lead.first_name or '' }} {{ lead.last_name or '' }}</strong>
+                                                <br><small class="text-muted">{{ lead.email }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ lead.company or 'N/A' }}</td>
+                                    <td>{{ lead.title or 'N/A' }}</td>
+                                    <td>
+                                        <span class="badge bg-info">{{ lead.industry or 'N/A' }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress me-2" style="width: 60px; height: 8px;">
+                                                <div class="progress-bar" role="progressbar" 
+                                                     data-width="{{ (lead.lead_score or 0) * 10 }}"
+                                                     aria-valuenow="{{ lead.lead_score or 0 }}" 
+                                                     aria-valuemin="0" aria-valuemax="10">
+                                                </div>
+                                            </div>
+                                            <span class="badge bg-secondary">{{ lead.lead_score or 0 }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if lead.status == 'hot' %}
+                                            <span class="badge bg-danger">Hot</span>
+                                        {% elif lead.status == 'warm' %}
+                                            <span class="badge bg-warning">Warm</span>
+                                        {% elif lead.status == 'cold' %}
+                                            <span class="badge bg-info">Cold</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ lead.status or 'New' }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress me-2" style="width: 60px; height: 8px;">
+                                                <div class="progress-bar bg-success" role="progressbar" 
+                                                     data-width="{% set engagement_percent = (lead.engagement_score or 0) * 5 %}{% if engagement_percent > 100 %}100{% else %}{{ engagement_percent }}{% endif %}"
+                                                     aria-valuenow="{{ lead.engagement_score or 0 }}" 
+                                                     aria-valuemin="0" aria-valuemax="20">
+                                                </div>
+                                            </div>
+                                            <small class="text-muted">{{ "%.1f"|format(lead.engagement_score or 0) }}</small>
+                                        </div>
+                                    </td>
+                                    <td>{{ lead.last_contacted or 'Never' }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                    data-lead-id="{{ lead.id }}" onclick="viewLead(this.dataset.leadId)" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-success" 
+                                                    data-lead-id="{{ lead.id }}" onclick="composeEmail(this.dataset.leadId)" title="Send Email">
+                                                <i class="fas fa-envelope"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-warning" 
+                                                    data-lead-id="{{ lead.id }}" onclick="scoreLead(this.dataset.leadId)" title="Re-score">
+                                                <i class="fas fa-star"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                    data-lead-id="{{ lead.id }}" onclick="deleteLead(this.dataset.leadId)" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-users fa-4x text-gray-300 mb-3"></i>
+                        <h4 class="text-gray-600">No Leads Found</h4>
+                        <p class="text-muted">Add your first lead to start building your prospect list.</p>
+                        <a href="http://localhost:5000/leads/add" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>Add Lead
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lead Statistics -->
+{% if leads %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Lead Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            <h4 class="text-primary">{{ leads|length }}</h4>
+                            <p class="text-muted mb-0">Total Leads</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            <h4 class="text-danger">{{ leads|selectattr('status', 'equalto', 'hot')|list|length }}</h4>
+                            <p class="text-muted mb-0">Hot Leads</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            <h4 class="text-warning">{{ leads|selectattr('status', 'equalto', 'warm')|list|length }}</h4>
+                            <p class="text-muted mb-0">Warm Leads</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        {% set avg_score = (leads|sum(attribute='lead_score') / leads|length) if leads|length > 0 else 0 %}
+                        <h4 class="text-info">{{ "%.1f"|format(avg_score) }}</h4>
+                        <p class="text-muted mb-0">Average Score</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Initialize progress bars with dynamic widths
+document.addEventListener('DOMContentLoaded', function() {
+    // Set progress bar widths from data attributes
+    document.querySelectorAll('[data-width]').forEach(element => {
+        const width = element.getAttribute('data-width');
+        element.style.width = width + '%';
+    });
+});
+
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.lead-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAll.checked;
+    });
+}
+
+function viewLead(leadId) {
+    // Implement lead view functionality
+    console.log('Viewing lead:', leadId);
+    // You can redirect to a lead detail page or show a modal
+    window.location.href = `/leads/${leadId}`;
+}
+
+function composeEmail(leadId) {
+    // Redirect to compose email page
+    window.location.href = `/email/compose/${leadId}`;
+}
+
+function scoreLead(leadId) {
+    // Show loading state
+    const button = event.target.closest('button');
+    const originalHTML = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    button.disabled = true;
+    
+    // Make API call to score lead
+    fetch(`/leads/${leadId}/score`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update the lead score in the UI
+                location.reload();
+            } else {
+                alert('Error scoring lead: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error scoring lead');
+        })
+        .finally(() => {
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+        });
+}
+
+function deleteLead(leadId) {
+    if (confirm('Are you sure you want to delete this lead? This action cannot be undone.')) {
+        // Implement lead deletion
+        fetch(`/api/leads/${leadId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error deleting lead: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error deleting lead');
+        });
+    }
+}
+
+function exportLeads() {
+    // Implement lead export functionality
+    console.log('Exporting leads...');
+    // You can implement CSV export or other formats
+}
+
+function bulkScoreLeads() {
+    const selectedLeads = Array.from(document.querySelectorAll('.lead-checkbox:checked'))
+        .map(checkbox => checkbox.value);
+    
+    if (selectedLeads.length === 0) {
+        alert('Please select leads to score');
+        return;
+    }
+    
+    if (confirm(`Are you sure you want to score ${selectedLeads.length} leads?`)) {
+        // Implement bulk scoring
+        console.log('Bulk scoring leads:', selectedLeads);
+        // You can make API calls to score multiple leads
+    }
+}
+
+// Auto-refresh leads data every 60 seconds
+setInterval(function() {
+    // You can implement auto-refresh functionality here
+    console.log('Auto-refreshing leads data...');
+}, 60000);
+</script>
+{% endblock %}

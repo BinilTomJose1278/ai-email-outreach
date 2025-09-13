@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+
+{% block title %}Add Lead - AI Email Outreach{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-user-plus me-2"></i>Add New Lead</h1>
+            <a href="{{ url_for('leads') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Back to Leads
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Lead Addition Form -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Lead Information</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('add_lead') }}">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="first_name" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="first_name" name="first_name" 
+                                       placeholder="Enter first name">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="last_name" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="last_name" name="last_name" 
+                                       placeholder="Enter last name">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address *</label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               placeholder="Enter email address" required>
+                        <div class="form-text">This is the primary contact email for the lead</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="company" class="form-label">Company</label>
+                        <input type="text" class="form-control" id="company" name="company" 
+                               placeholder="Enter company name">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Job Title</label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               placeholder="Enter job title">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="industry" class="form-label">Industry</label>
+                                <select class="form-select" id="industry" name="industry">
+                                    <option value="">Select Industry</option>
+                                    <option value="technology">Technology</option>
+                                    <option value="healthcare">Healthcare</option>
+                                    <option value="finance">Finance</option>
+                                    <option value="retail">Retail</option>
+                                    <option value="manufacturing">Manufacturing</option>
+                                    <option value="education">Education</option>
+                                    <option value="consulting">Consulting</option>
+                                    <option value="real_estate">Real Estate</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="company_size" class="form-label">Company Size</label>
+                                <select class="form-select" id="company_size" name="company_size">
+                                    <option value="">Select Size</option>
+                                    <option value="startup">Startup (1-10)</option>
+                                    <option value="small">Small (11-50)</option>
+                                    <option value="medium">Medium (51-200)</option>
+                                    <option value="large">Large (201-1000)</option>
+                                    <option value="enterprise">Enterprise (1000+)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="source" class="form-label">Lead Source</label>
+                        <select class="form-select" id="source" name="source">
+                            <option value="manual">Manual Entry</option>
+                            <option value="linkedin">LinkedIn</option>
+                            <option value="website">Website</option>
+                            <option value="referral">Referral</option>
+                            <option value="event">Event</option>
+                            <option value="cold_outreach">Cold Outreach</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                  placeholder="Add any additional notes about this lead"></textarea>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>Add Lead
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Lead Scoring Preview -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Lead Score Preview</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <div class="lead-score-preview">
+                        <h2 class="text-primary" id="preview-score">0</h2>
+                        <p class="text-muted mb-0">Estimated Lead Score</p>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-primary">Scoring Factors</h6>
+                    <ul class="small text-muted" id="scoring-factors">
+                        <li>Complete the form to see scoring factors</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-0">
+                    <h6 class="text-success">AI Insights</h6>
+                    <p class="small text-muted" id="ai-insights">
+                        AI will analyze the lead data and provide personalized insights once the form is completed.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Add Options -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Add Options</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-outline-primary" onclick="importFromLinkedIn()">
+                        <i class="fab fa-linkedin me-2"></i>Import from LinkedIn
+                    </button>
+                    <button type="button" class="btn btn-outline-success" onclick="bulkImport()">
+                        <i class="fas fa-upload me-2"></i>Bulk Import CSV
+                    </button>
+                    <button type="button" class="btn btn-outline-info" onclick="findCompanyInfo()">
+                        <i class="fas fa-search me-2"></i>Find Company Info
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Leads -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Recent Leads</h6>
+            </div>
+            <div class="card-body">
+                <div class="small text-muted">
+                    <p>No recent leads found. Add your first lead to get started!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Lead scoring preview and form enhancement
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const previewScore = document.getElementById('preview-score');
+    const scoringFactors = document.getElementById('scoring-factors');
+    const aiInsights = document.getElementById('ai-insights');
+    
+    // Form inputs for scoring calculation
+    const inputs = {
+        email: document.getElementById('email'),
+        first_name: document.getElementById('first_name'),
+        last_name: document.getElementById('last_name'),
+        company: document.getElementById('company'),
+        title: document.getElementById('title'),
+        industry: document.getElementById('industry'),
+        company_size: document.getElementById('company_size')
+    };
+    
+    // Calculate lead score based on form data
+    function calculateLeadScore() {
+        let score = 0;
+        const factors = [];
+        
+        // Email validation
+        if (inputs.email.value && inputs.email.validity.valid) {
+            score += 1;
+            factors.push('Valid email address (+1)');
+        }
+        
+        // Name completeness
+        if (inputs.first_name.value && inputs.last_name.value) {
+            score += 1;
+            factors.push('Complete name (+1)');
+        }
+        
+        // Company information
+        if (inputs.company.value) {
+            score += 2;
+            factors.push('Company provided (+2)');
+        }
+        
+        // Job title
+        if (inputs.title.value) {
+            score += 1;
+            factors.push('Job title provided (+1)');
+            
+            // Check for high-value titles
+            const title = inputs.title.value.toLowerCase();
+            if (title.includes('ceo') || title.includes('cto') || title.includes('founder') || 
+                title.includes('director') || title.includes('vp') || title.includes('president')) {
+                score += 3;
+                factors.push('Executive title (+3)');
+            }
+        }
+        
+        // Industry
+        if (inputs.industry.value) {
+            score += 1;
+            factors.push('Industry specified (+1)');
+            
+            // High-value industries
+            if (['technology', 'healthcare', 'finance'].includes(inputs.industry.value)) {
+                score += 2;
+                factors.push('High-value industry (+2)');
+            }
+        }
+        
+        // Company size
+        if (inputs.company_size.value) {
+            score += 1;
+            factors.push('Company size specified (+1)');
+            
+            const sizeScores = {
+                'startup': 1,
+                'small': 2,
+                'medium': 3,
+                'large': 4,
+                'enterprise': 5
+            };
+            
+            const sizeScore = sizeScores[inputs.company_size.value] || 0;
+            if (sizeScore > 0) {
+                score += sizeScore;
+                factors.push(`Company size: ${inputs.company_size.value} (+${sizeScore})`);
+            }
+        }
+        
+        return { score: Math.min(score, 10), factors };
+    }
+    
+    // Update preview when form changes
+    function updatePreview() {
+        const result = calculateLeadScore();
+        previewScore.textContent = result.score;
+        
+        if (result.factors.length > 0) {
+            scoringFactors.innerHTML = result.factors.map(factor => `<li>${factor}</li>`).join('');
+        } else {
+            scoringFactors.innerHTML = '<li>Complete the form to see scoring factors</li>';
+        }
+        
+        // Update AI insights
+        if (result.score >= 8) {
+            aiInsights.textContent = 'High-value lead! This lead shows strong potential for conversion.';
+        } else if (result.score >= 6) {
+            aiInsights.textContent = 'Good lead with solid potential. Consider personalized outreach.';
+        } else if (result.score >= 4) {
+            aiInsights.textContent = 'Moderate lead. Focus on building relationship and trust.';
+        } else {
+            aiInsights.textContent = 'Basic lead. Consider nurturing before direct outreach.';
+        }
+    }
+    
+    // Add event listeners to all inputs
+    Object.values(inputs).forEach(input => {
+        input.addEventListener('input', updatePreview);
+        input.addEventListener('change', updatePreview);
+    });
+    
+    // Form submission handling
+    form.addEventListener('submit', function(e) {
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Adding Lead...';
+        
+        // Re-enable after 5 seconds in case of error
+        setTimeout(() => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }, 5000);
+    });
+    
+    // Initial preview update
+    updatePreview();
+});
+
+// Quick add functions
+function importFromLinkedIn() {
+    alert('LinkedIn import feature coming soon!');
+}
+
+function bulkImport() {
+    alert('Bulk import feature coming soon!');
+}
+
+function findCompanyInfo() {
+    const companyInput = document.getElementById('company');
+    const emailInput = document.getElementById('email');
+    
+    if (companyInput.value || emailInput.value) {
+        // Simulate company info lookup
+        alert('Company info lookup feature coming soon!');
+    } else {
+        alert('Please enter a company name or email address first.');
+    }
+}
+</script>
+{% endblock %}

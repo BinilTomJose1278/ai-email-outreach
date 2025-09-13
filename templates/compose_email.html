@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+
+{% block title %}Compose Email - AI Email Outreach{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-envelope me-2"></i>Compose Email</h1>
+            <a href="{{ url_for('leads') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Back to Leads
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Lead Information -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-lg bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3">
+                                {{ (lead.first_name or 'U')[0].upper() }}{{ (lead.last_name or '')[0].upper() }}
+                            </div>
+                            <div>
+                                <h5 class="mb-1">{{ lead.first_name or '' }} {{ lead.last_name or '' }}</h5>
+                                <p class="text-muted mb-1">{{ lead.email }}</p>
+                                <p class="text-muted mb-0">{{ lead.title or 'N/A' }} at {{ lead.company or 'N/A' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="d-flex justify-content-end align-items-center">
+                            <div class="me-3">
+                                <span class="badge bg-{{ 'danger' if lead.status == 'hot' else 'warning' if lead.status == 'warm' else 'info' }}">
+                                    {{ lead.status or 'New' }}
+                                </span>
+                                <br>
+                                <small class="text-muted">Lead Score: {{ lead.lead_score or 0 }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email Composition -->
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Email Content</h6>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="regenerateEmail()">
+                        <i class="fas fa-sync-alt me-1"></i>Regenerate
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="previewEmail()">
+                        <i class="fas fa-eye me-1"></i>Preview
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <form id="emailForm">
+                    <input type="hidden" name="lead_id" value="{{ lead.id }}">
+                    <input type="hidden" name="email_type" value="{{ email_content.email_type }}">
+                    
+                    <div class="mb-3">
+                        <label for="subject" class="form-label">Subject Line</label>
+                        <input type="text" class="form-control" id="subject" name="subject" 
+                               value="{{ email_content.subject }}" required>
+                        <div class="form-text">
+                            <span class="text-success">
+                                <i class="fas fa-robot me-1"></i>AI Generated
+                            </span>
+                            <span class="ms-3 text-muted">
+                                Personalization Score: {{ "%.1f"|format(email_content.personalization_score) }}%
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="body" class="form-label">Email Body</label>
+                        <textarea class="form-control" id="body" name="body" rows="12" required>{{ email_content.body }}</textarea>
+                        <div class="form-text">
+                            <span class="text-success">
+                                <i class="fas fa-robot me-1"></i>AI Generated with Personalization
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="campaign_id" class="form-label">Campaign</label>
+                        <select class="form-select" id="campaign_id" name="campaign_id">
+                            <option value="">Select Campaign (Optional)</option>
+                            <!-- Campaigns would be populated from backend -->
+                        </select>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <button type="button" class="btn btn-outline-primary" onclick="saveDraft()">
+                                <i class="fas fa-save me-1"></i>Save Draft
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="scheduleEmail()">
+                                <i class="fas fa-clock me-1"></i>Schedule
+                            </button>
+                        </div>
+                        <button type="submit" class="btn btn-primary" onclick="sendEmail()">
+                            <i class="fas fa-paper-plane me-1"></i>Send Email
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Email Tools & Insights -->
+    <div class="col-lg-4">
+        <!-- AI Insights -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">AI Insights</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-success">Personalization</h6>
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             data-width="{{ email_content.personalization_score }}"
+                             aria-valuenow="{{ email_content.personalization_score }}" 
+                             aria-valuemin="0" aria-valuemax="100">
+                        </div>
+                    </div>
+                    <small class="text-muted">{{ "%.1f"|format(email_content.personalization_score) }}% personalized</small>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-primary">Industry Context</h6>
+                    <p class="small text-muted">
+                        Email tailored for {{ lead.industry or 'general' }} industry with relevant pain points and benefits.
+                    </p>
+                </div>
+                
+                <div class="mb-0">
+                    <h6 class="text-warning">Best Practices</h6>
+                    <ul class="small text-muted">
+                        <li>Subject line creates curiosity</li>
+                        <li>Personalized opening</li>
+                        <li>Clear value proposition</li>
+                        <li>Specific call-to-action</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Email Templates -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Templates</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="loadTemplate('initial_outreach')">
+                        Initial Outreach
+                    </button>
+                    <button type="button" class="btn btn-outline-success btn-sm" onclick="loadTemplate('follow_up_1')">
+                        Follow-up 1
+                    </button>
+                    <button type="button" class="btn btn-outline-warning btn-sm" onclick="loadTemplate('follow_up_2')">
+                        Follow-up 2
+                    </button>
+                    <button type="button" class="btn btn-outline-info btn-sm" onclick="loadTemplate('meeting_request')">
+                        Meeting Request
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Lead Context -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Lead Context</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <strong>Company:</strong> {{ lead.company or 'N/A' }}
+                </div>
+                <div class="mb-2">
+                    <strong>Industry:</strong> {{ lead.industry or 'N/A' }}
+                </div>
+                <div class="mb-2">
+                    <strong>Company Size:</strong> {{ lead.company_size or 'N/A' }}
+                </div>
+                <div class="mb-2">
+                    <strong>Engagement Score:</strong> {{ "%.1f"|format(lead.engagement_score or 0) }}
+                </div>
+                <div class="mb-0">
+                    <strong>Last Contacted:</strong> {{ lead.last_contacted or 'Never' }}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Email History -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Email History</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center text-muted">
+                    <i class="fas fa-inbox fa-2x mb-2"></i>
+                    <p class="small">No previous emails sent to this lead</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email Preview Modal -->
+<div class="modal fade" id="emailPreviewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Email Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="email-preview">
+                    <div class="mb-3">
+                        <strong>To:</strong> {{ lead.email }}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Subject:</strong> <span id="preview-subject">{{ email_content.subject }}</span>
+                    </div>
+                    <div class="border p-3 bg-light">
+                        <div id="preview-body">{{ email_content.body|replace('\n', '<br>')|safe }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="sendEmail()">Send Email</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Email composition functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('emailForm');
+    const subjectInput = document.getElementById('subject');
+    const bodyInput = document.getElementById('body');
+    
+    // Auto-save draft functionality
+    let autoSaveTimeout;
+    function autoSave() {
+        clearTimeout(autoSaveTimeout);
+        autoSaveTimeout = setTimeout(() => {
+            saveDraft(true); // Silent save
+        }, 2000);
+    }
+    
+    // Add auto-save listeners
+    subjectInput.addEventListener('input', autoSave);
+    bodyInput.addEventListener('input', autoSave);
+    
+    // Form submission handling
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        sendEmail();
+    });
+});
+
+function regenerateEmail() {
+    const leadId = document.querySelector('input[name="lead_id"]').value;
+    const emailType = document.querySelector('input[name="email_type"]').value;
+    
+    // Show loading state
+    const btn = event.target.closest('button');
+    const originalHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Generating...';
+    
+    // Make API call to regenerate email
+    fetch(`/api/regenerate-email/${leadId}?type=${emailType}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('subject').value = data.email.subject;
+                document.getElementById('body').value = data.email.body;
+                
+                // Update personalization score
+                const scoreElement = document.querySelector('.text-muted span:last-child');
+                if (scoreElement) {
+                    scoreElement.textContent = `Personalization Score: ${data.email.personalization_score.toFixed(1)}%`;
+                }
+            } else {
+                alert('Error regenerating email: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error regenerating email');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+        });
+}
+
+function previewEmail() {
+    const subject = document.getElementById('subject').value;
+    const body = document.getElementById('body').value;
+    
+    document.getElementById('preview-subject').textContent = subject;
+    document.getElementById('preview-body').innerHTML = body.replace(/\n/g, '<br>');
+    
+    const modal = new bootstrap.Modal(document.getElementById('emailPreviewModal'));
+    modal.show();
+}
+
+function saveDraft(silent = false) {
+    const formData = new FormData(document.getElementById('emailForm'));
+    formData.append('action', 'save_draft');
+    
+    fetch('/api/save-draft', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success && !silent) {
+            showNotification('Draft saved successfully!', 'success');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        if (!silent) {
+            showNotification('Error saving draft', 'error');
+        }
+    });
+}
+
+function scheduleEmail() {
+    // Implement email scheduling
+    alert('Email scheduling feature coming soon!');
+}
+
+function sendEmail() {
+    const formData = new FormData(document.getElementById('emailForm'));
+    formData.append('action', 'send');
+    
+    // Show loading state
+    const submitBtn = document.querySelector('button[onclick="sendEmail()"]');
+    const originalHTML = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Sending...';
+    
+    fetch('/email/send', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Email sent successfully!', 'success');
+            // Redirect to leads page after a short delay
+            setTimeout(() => {
+                window.location.href = '/leads';
+            }, 2000);
+        } else {
+            showNotification('Error sending email: ' + data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Error sending email', 'error');
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHTML;
+    });
+}
+
+function loadTemplate(templateType) {
+    const leadId = document.querySelector('input[name="lead_id"]').value;
+    
+    // Show loading state
+    const btn = event.target;
+    const originalHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    
+    fetch(`/api/email-template/${leadId}?type=${templateType}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('subject').value = data.email.subject;
+                document.getElementById('body').value = data.email.body;
+                document.querySelector('input[name="email_type"]').value = templateType;
+                
+                // Update personalization score
+                const scoreElement = document.querySelector('.text-muted span:last-child');
+                if (scoreElement) {
+                    scoreElement.textContent = `Personalization Score: ${data.email.personalization_score.toFixed(1)}%`;
+                }
+            } else {
+                alert('Error loading template: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error loading template');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+        });
+}
+
+function showNotification(message, type = 'info') {
+    // Create notification element
+    const alertClass = {
+        'success': 'alert-success',
+        'error': 'alert-danger',
+        'warning': 'alert-warning',
+        'info': 'alert-info'
+    }[type] || 'alert-info';
+    
+    const alert = document.createElement('div');
+    alert.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
+    alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alert.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alert);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (alert.parentNode) {
+            alert.parentNode.removeChild(alert);
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}

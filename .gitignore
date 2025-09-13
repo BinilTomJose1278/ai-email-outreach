@@ -1,0 +1,6 @@
+# Ignore secrets
+.env
+credentials.json
+token.json
+*.sqlite3
+*.db

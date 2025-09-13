@@ -1,0 +1,431 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - AI Email Outreach{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Page Header -->
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-chart-line me-2"></i>Analytics & Reports</h1>
+            <div>
+                <button class="btn btn-outline-primary me-2" onclick="exportReport()">
+                    <i class="fas fa-download me-1"></i>Export Report
+                </button>
+                <button class="btn btn-primary" onclick="refreshAnalytics()">
+                    <i class="fas fa-sync-alt me-1"></i>Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Performance Indicators -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Emails Sent
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" data-metric="total-emails">
+                            {{ campaign_analytics.total_emails_sent or 0 }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-paper-plane fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Average Open Rate
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" data-metric="avg-open-rate">
+                            {{ campaign_analytics.average_open_rate or 0 }}%
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-eye fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Average Reply Rate
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" data-metric="avg-reply-rate">
+                            {{ campaign_analytics.average_reply_rate or 0 }}%
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-reply fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Total Campaigns
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" data-metric="total-campaigns">
+                            {{ campaign_analytics.total_campaigns or 0 }}
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-bullhorn fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row mb-4">
+    <!-- Email Performance Over Time -->
+    <div class="col-xl-8 col-lg-7">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">Email Performance Over Time</h6>
+                <div class="dropdown no-arrow">
+                    <a class="dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right shadow">
+                        <a class="dropdown-item" href="#" onclick="exportChart('performanceChart')">Export Chart</a>
+                        <a class="dropdown-item" href="#" onclick="refreshChart('performanceChart')">Refresh Data</a>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-area">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lead Score Distribution -->
+    <div class="col-xl-4 col-lg-5">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">Lead Score Distribution</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-pie pt-4 pb-2">
+                    <canvas id="leadScoreChart"></canvas>
+                </div>
+                <div class="mt-4 text-center small">
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-danger"></i> Hot (8-10)
+                    </span>
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-warning"></i> Warm (6-7)
+                    </span>
+                    <span class="mr-2">
+                        <i class="fas fa-circle text-info"></i> Cold (0-5)
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Analytics -->
+<div class="row">
+    <!-- Campaign Performance Table -->
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Campaign Performance Details</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                <th>Campaign</th>
+                                <th>Emails Sent</th>
+                                <th>Opens</th>
+                                <th>Replies</th>
+                                <th>Open Rate</th>
+                                <th>Reply Rate</th>
+                                <th>Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Q4 2024 Outreach</td>
+                                <td>150</td>
+                                <td>45</td>
+                                <td>8</td>
+                                <td>30.0%</td>
+                                <td>5.3%</td>
+                                <td>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-success" style="width: 75%"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Tech Industry Focus</td>
+                                <td>89</td>
+                                <td>32</td>
+                                <td>6</td>
+                                <td>36.0%</td>
+                                <td>6.7%</td>
+                                <td>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-success" style="width: 85%"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Healthcare Outreach</td>
+                                <td>67</td>
+                                <td>18</td>
+                                <td>3</td>
+                                <td>26.9%</td>
+                                <td>4.5%</td>
+                                <td>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-warning" style="width: 60%"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Insights -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">AI Insights</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-primary">Performance Analysis</h6>
+                    <p class="small text-muted">
+                        Your email campaigns are performing above industry average. 
+                        The tech industry focus campaign shows the highest engagement rates.
+                    </p>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-success">Recommendations</h6>
+                    <ul class="small text-muted">
+                        <li>Focus more on tech industry leads</li>
+                        <li>Improve subject lines for healthcare sector</li>
+                        <li>Test different send times for better open rates</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-0">
+                    <h6 class="text-warning">Next Actions</h6>
+                    <ul class="small text-muted">
+                        <li>Schedule follow-ups for hot leads</li>
+                        <li>Re-engage cold leads with new messaging</li>
+                        <li>Analyze top-performing email templates</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Industry Performance -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Performance by Industry</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            <h5 class="text-primary">Technology</h5>
+                            <h4 class="text-success">36.0%</h4>
+                            <p class="text-muted mb-0">Open Rate</p>
+                            <small class="text-success">+5.2% vs avg</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            <h5 class="text-primary">Healthcare</h5>
+                            <h4 class="text-warning">26.9%</h4>
+                            <p class="text-muted mb-0">Open Rate</p>
+                            <small class="text-danger">-3.9% vs avg</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="border-end">
+                            <h5 class="text-primary">Finance</h5>
+                            <h4 class="text-info">32.1%</h4>
+                            <p class="text-muted mb-0">Open Rate</p>
+                            <small class="text-success">+1.3% vs avg</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <h5 class="text-primary">Retail</h5>
+                        <h4 class="text-secondary">28.5%</h4>
+                        <p class="text-muted mb-0">Open Rate</p>
+                        <small class="text-warning">-2.3% vs avg</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Analytics data is passed via data attributes on the body element -->
+
+<script>
+// Email Performance Over Time Chart
+const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+const performanceChart = new Chart(performanceCtx, {
+    type: 'line',
+    data: {
+        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
+        datasets: [{
+            label: 'Emails Sent',
+            data: [25, 35, 28, 42, 38, 45],
+            borderColor: 'rgb(75, 192, 192)',
+            backgroundColor: 'rgba(75, 192, 192, 0.1)',
+            tension: 0.1
+        }, {
+            label: 'Emails Opened',
+            data: [8, 12, 9, 15, 13, 16],
+            borderColor: 'rgb(255, 99, 132)',
+            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+            tension: 0.1
+        }, {
+            label: 'Replies',
+            data: [2, 3, 2, 4, 3, 5],
+            borderColor: 'rgb(54, 162, 235)',
+            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        },
+        plugins: {
+            legend: {
+                position: 'top',
+            }
+        }
+    }
+});
+
+// Lead Score Distribution Chart
+const leadScoreCtx = document.getElementById('leadScoreChart').getContext('2d');
+const leadScoreChart = new Chart(leadScoreCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Hot Leads', 'Warm Leads', 'Cold Leads'],
+        datasets: [{
+            data: [15, 35, 50],
+            backgroundColor: ['#e74a3b', '#f6c23e', '#36b9cc'],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+
+function refreshAnalytics() {
+    location.reload();
+}
+
+function exportReport() {
+    // Implement report export functionality
+    console.log('Exporting analytics report...');
+    
+    // Get analytics data from the page elements
+    const totalEmails = document.querySelector('[data-metric="total-emails"]')?.textContent || 0;
+    const avgOpenRate = document.querySelector('[data-metric="avg-open-rate"]')?.textContent || 0;
+    const avgReplyRate = document.querySelector('[data-metric="avg-reply-rate"]')?.textContent || 0;
+    const totalCampaigns = document.querySelector('[data-metric="total-campaigns"]')?.textContent || 0;
+    
+    // Create a simple CSV export
+    const csvContent = "data:text/csv;charset=utf-8," + 
+        "Metric,Value\n" +
+        "Total Emails Sent," + totalEmails + "\n" +
+        "Average Open Rate," + avgOpenRate + "%\n" +
+        "Average Reply Rate," + avgReplyRate + "%\n" +
+        "Total Campaigns," + totalCampaigns;
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "analytics_report.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function exportChart(chartId) {
+    const chart = window[chartId];
+    const url = chart.toBase64Image();
+    const link = document.createElement('a');
+    link.download = chartId + '.png';
+    link.href = url;
+    link.click();
+}
+
+function refreshChart(chartId) {
+    // Implement chart data refresh
+    console.log('Refreshing chart:', chartId);
+    // You can make API calls to get fresh data and update the chart
+}
+
+// Auto-refresh analytics every 5 minutes
+setInterval(function() {
+    console.log('Auto-refreshing analytics data...');
+    // You can implement auto-refresh functionality here
+}, 300000);
+</script>
+{% endblock %}
